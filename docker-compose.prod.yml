@@ -1,0 +1,27 @@
+# Production override: adds HTTPS (Caddy) and closes port 3000 to the outside.
+# Use on the server together with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  frontend:
+    # only Caddy may reach the frontend (inside the Docker network)
+    ports: !reset []
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env, e.g. 89-168-86-131.sslip.io}
+    ports:
+      - "80:80"   # needed for the certificate check and to redirect to HTTPS
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data     # the certificates (kept across restarts)
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy-data:
+  caddy-config:
