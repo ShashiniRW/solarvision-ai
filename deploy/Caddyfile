@@ -1,0 +1,17 @@
+# Caddy: the public entry point. Gets and renews the HTTPS certificate automatically.
+# SITE_ADDRESS comes from .env, e.g. 89-168-86-131.sslip.io (later: your own domain)
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# everything goes to the Next.js frontend (the backend is never public)
+	reverse_proxy frontend:3000
+
+	header {
+		# browsers must always use HTTPS for this site
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# don't advertise the server software
+		-Server
+	}
+}
