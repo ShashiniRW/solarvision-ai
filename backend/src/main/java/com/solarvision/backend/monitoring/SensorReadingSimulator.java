@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -71,7 +72,15 @@ public class SensorReadingSimulator {
             return;
         }
 
-        List<SensorReading> saved = sensorReadingRepository.saveAll(readings);
+        List<SensorReading> saved;
+        try {
+            saved = sensorReadingRepository.saveAll(readings);
+        } catch (DataIntegrityViolationException ex) {
+            // equipment was removed meanwhile (for example by the nightly demo reset):
+            // skip this run; the next run picks up the new equipment
+            log.warn("Simulator skipped one run: equipment changed while saving");
+            return;
+        }
         log.info("Simulator saved {} reading(s) at {}", saved.size(), now);
 
         // Same path as real data: every reading goes through the alert rules

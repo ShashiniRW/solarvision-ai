@@ -61,4 +61,56 @@ class DemoDataSeederTest {
         assertThat(demoEquipment()).isEqualTo(37);
         assertThat(count("SELECT COUNT(*) FROM sensor_readings")).isEqualTo(readingsBefore);
     }
+
+    // ---------- nightly demo reset ----------
+
+    @Autowired
+    private DemoDataSeeder resetSeeder;
+
+    @Autowired
+    private JdbcTemplate resetJdbc;
+
+    private int countRows(String sql, Object... args) {
+        Integer count = resetJdbc.queryForObject(sql, Integer.class, args);
+        return count == null ? 0 : count;
+    }
+
+    private long demoOrganizationId() {
+        return resetJdbc.queryForObject("SELECT id FROM organizations WHERE name = ?",
+            Long.class, DemoDataSeeder.DEMO_ORGANIZATION);
+    }
+
+    @Test
+    void reset_restoresTheDemo_andRemovesWhatVisitorsChanged() {
+        long org = demoOrganizationId();
+        // a visitor "breaks" the demo
+        resetJdbc.update("INSERT INTO projects (organization_id, name, status) VALUES (?, 'Visitor test project', 'PLANNED')", org);
+        resetJdbc.update("UPDATE users SET status = 'INACTIVE', first_name = 'Changed' WHERE email = ?",
+            DemoDataSeeder.MANAGER_EMAIL);
+        resetJdbc.update("UPDATE alerts SET status = 'RESOLVED'");
+
+        resetSeeder.reset();
+
+        assertThat(countRows("SELECT COUNT(*) FROM projects WHERE organization_id = ?", org)).isEqualTo(3);
+        assertThat(countRows("SELECT COUNT(*) FROM projects WHERE name = 'Visitor test project'")).isZero();
+        assertThat(resetJdbc.queryForObject("SELECT status || ' ' || first_name FROM users WHERE email = ?",
+            String.class, DemoDataSeeder.MANAGER_EMAIL)).isEqualTo("ACTIVE Nimal");
+        assertThat(countRows("SELECT COUNT(*) FROM users WHERE email LIKE 'demo.%@example.com'")).isEqualTo(4);
+        assertThat(countRows("SELECT COUNT(*) FROM alerts WHERE status <> 'RESOLVED'")).isEqualTo(3);
+        assertThat(countRows("SELECT COUNT(*) FROM sensor_readings")).isPositive();
+    }
+
+    @Test
+    void reset_neverTouchesUsersThatAreNotDemoAccounts() {
+        long org = demoOrganizationId();
+        resetJdbc.update("""
+                INSERT INTO users (organization_id, first_name, last_name, email, password_hash)
+                VALUES (?, 'Real', 'Admin', 'real.admin@company.lk', 'not-a-real-hash')
+                """, org);
+
+        resetSeeder.reset();
+
+        assertThat(resetJdbc.queryForObject("SELECT first_name FROM users WHERE email = 'real.admin@company.lk'",
+            String.class)).isEqualTo("Real");
+    }
 }
