@@ -21,4 +21,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
             ORDER BY u.firstName, u.lastName
             """)
     List<User> findAllWithRolesAndOrganization();
+
+    // first-admin setup: is there any user with this role / this email?
+    boolean existsByRoles_Name(String roleName);
+
+    boolean existsByEmail(String email);
 }

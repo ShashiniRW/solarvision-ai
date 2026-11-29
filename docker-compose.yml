@@ -49,6 +49,11 @@ services:
       DEMO_ENABLED: ${DEMO_ENABLED:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
+      # first administrator (only used while no administrator exists)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME:-System}
+      ADMIN_LAST_NAME: ${ADMIN_LAST_NAME:-Administrator}
     depends_on:
       db:
         condition: service_healthy
