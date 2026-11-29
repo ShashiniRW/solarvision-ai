@@ -32,11 +32,12 @@ import java.util.Random;
  * Fills the system with realistic demo data for the solar company: staff and customer accounts,
  * projects, sites, equipment, 30 days of readings, alerts and inspections.
  * Runs at startup ONLY when app.demo.enabled=true, and only once (it skips when the demo
- * organization already exists). Everything happens in one transaction: all or nothing.
+ * organization already exists). reset() restores the demo to this fresh state (used every night).
+ * Everything happens in one transaction: all or nothing.
  */
 @Slf4j
 @Component
-@Order(1)
+@Order(1) // demo data first; the first-admin setup (@Order(2)) runs after it
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.demo.enabled", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
@@ -53,6 +54,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private static final int HISTORY_DAYS = 30;
     private static final Duration READING_INTERVAL = Duration.ofMinutes(15);
     private static final int MIN_PASSWORD_LENGTH = 12;
+    private static final long RANDOM_SEED = 42; // fixed seed: the same demo every time
 
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
@@ -60,7 +62,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Value("${app.demo.password:}")
     private String demoPassword;
 
-    private final Random random = new Random(42); // fixed seed: the same demo every time
+    private Random random = new Random(RANDOM_SEED);
     private int equipmentCounter = 0;
 
     /** An inverter that gets reading history. A "degrading" one slowly loses output in the last week. */
@@ -70,31 +72,66 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        Integer existing = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM organizations WHERE name = ?", Integer.class, DEMO_ORGANIZATION);
-        if (existing != null && existing > 0) {
+        if (findDemoOrganization() != null) {
             log.info("Demo data already exists - nothing to do");
             return;
         }
+        requireDemoPassword();
+        seed(createDemoOrganization());
+    }
+
+    /**
+     * Puts the demo back to a fresh state: removes every project of the demo company (sites,
+     * equipment, readings, alerts, inspections and assignments go with it through ON DELETE CASCADE),
+     * restores the four demo accounts in place, and seeds fresh data ending "now".
+     * Users that are not demo accounts (for example the administrator) are never touched.
+     */
+    @Transactional
+    public void reset() {
+        requireDemoPassword();
+        Long org = findDemoOrganization();
+        if (org == null) {
+            org = createDemoOrganization();
+        }
+        int removedProjects = jdbc.update("DELETE FROM projects WHERE organization_id = ?", org);
+        seed(org);
+        log.info("Demo data reset: {} project(s) removed and the demo restored", removedProjects);
+    }
+
+    private Long findDemoOrganization() {
+        List<Long> ids = jdbc.queryForList(
+            "SELECT id FROM organizations WHERE name = ? ORDER BY id LIMIT 1", Long.class, DEMO_ORGANIZATION);
+        return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    private long createDemoOrganization() {
+        return insertId("""
+                INSERT INTO organizations (name, email, phone, address)
+                VALUES (?, ?, ?, ?) RETURNING id
+                """, DEMO_ORGANIZATION, "hello@example.com", "+94 11 000 0000", "Colombo, Sri Lanka");
+    }
+
+    private void requireDemoPassword() {
         if (demoPassword == null || demoPassword.length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalStateException(
                 "app.demo.enabled=true needs app.demo.password (at least " + MIN_PASSWORD_LENGTH + " characters)");
         }
+    }
+
+    /** Creates the people, projects, sites, equipment, readings, alerts and inspections of the demo company. */
+    private void seed(long org) {
+        random = new Random(RANDOM_SEED);
+        equipmentCounter = 0;
 
         OffsetDateTime now = OffsetDateTime.now(SITE_ZONE);
         LocalDate today = now.toLocalDate();
 
-        // ---------- the company and its people ----------
-        long org = insertId("""
-                INSERT INTO organizations (name, email, phone, address)
-                VALUES (?, ?, ?, ?) RETURNING id
-                """, DEMO_ORGANIZATION, "hello@example.com", "+94 11 000 0000", "Colombo, Sri Lanka");
-
+        // ---------- the people (created, or restored if they already exist) ----------
         String passwordHash = passwordEncoder.encode(demoPassword);
-        long manager = user(org, "Nimal", "Perera", MANAGER_EMAIL, passwordHash, "MANAGER");
-        long engineer = user(org, "Kasun", "Silva", ENGINEER_EMAIL, passwordHash, "ENGINEER");
-        long technician = user(org, "Tharindu", "Fernando", TECHNICIAN_EMAIL, passwordHash, "TECHNICIAN");
-        long customer = user(org, "Dilani", "Jayawardena", CUSTOMER_EMAIL, passwordHash, "CUSTOMER");
+        long manager = demoUser(org, "Nimal", "Perera", MANAGER_EMAIL, passwordHash, "MANAGER");
+        long engineer = demoUser(org, "Kasun", "Silva", ENGINEER_EMAIL, passwordHash, "ENGINEER");
+        long technician = demoUser(org, "Tharindu", "Fernando", TECHNICIAN_EMAIL, passwordHash, "TECHNICIAN");
+        long customer = demoUser(org, "Dilani", "Jayawardena", CUSTOMER_EMAIL, passwordHash, "CUSTOMER");
 
         // ---------- projects ----------
         long officeProject = project(org, customer, "Colombo Office Rooftops",
@@ -259,11 +296,28 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     // ---------- insert helpers ----------
 
-    private long user(long org, String firstName, String lastName, String email, String passwordHash, String role) {
-        long id = insertId("""
-                INSERT INTO users (organization_id, first_name, last_name, email, password_hash)
-                VALUES (?, ?, ?, ?, ?) RETURNING id
-                """, org, firstName, lastName, email, passwordHash);
+    /**
+     * Creates a demo account, or restores an existing one in place (same id, so signed-in visitors
+     * keep working): active again, original name, demo password, one role, no forced password change.
+     */
+    private long demoUser(long org, String firstName, String lastName, String email, String passwordHash, String role) {
+        List<Long> existing = jdbc.queryForList("SELECT id FROM users WHERE email = ?", Long.class, email);
+        long id;
+        if (existing.isEmpty()) {
+            id = insertId("""
+                    INSERT INTO users (organization_id, first_name, last_name, email, password_hash)
+                    VALUES (?, ?, ?, ?, ?) RETURNING id
+                    """, org, firstName, lastName, email, passwordHash);
+        } else {
+            id = existing.getFirst();
+            jdbc.update("""
+                    UPDATE users
+                    SET organization_id = ?, first_name = ?, last_name = ?, password_hash = ?, phone = NULL,
+                        status = 'ACTIVE', must_change_password = FALSE, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                    """, org, firstName, lastName, passwordHash, id);
+            jdbc.update("DELETE FROM user_roles WHERE user_id = ?", id);
+        }
         jdbc.update("INSERT INTO user_roles (user_id, role_id) SELECT ?, id FROM roles WHERE name = ?", id, role);
         return id;
     }

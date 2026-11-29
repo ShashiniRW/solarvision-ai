@@ -49,6 +49,7 @@ services:
       DEMO_ENABLED: ${DEMO_ENABLED:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-false}
+      DEMO_RESET_CRON: "${DEMO_RESET_CRON:-0 0 3 * * *}"
       # first administrator (only used while no administrator exists)
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
