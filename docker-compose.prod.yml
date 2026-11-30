@@ -20,7 +20,8 @@ services:
       - caddy-data:/data     # the certificates (kept across restarts)
       - caddy-config:/config
     depends_on:
-      - frontend
+      frontend:
+        condition: service_healthy
 
 volumes:
   caddy-data:

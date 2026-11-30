@@ -1,0 +1,1900 @@
+openapi: 3.1.0
+info:
+  title: SolarVision AI API
+  description: "Solar monitoring, alerts, inspections, reports and user management\
+    \ for one solar company."
+  version: "1.0"
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- bearerAuth: []
+paths:
+  /api/admin/users/{id}:
+    put:
+      tags:
+      - user-admin-controller
+      operationId: updateUser
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSummary"
+  /api/sites:
+    get:
+      tags:
+      - site-controller
+      operationId: getSitesByProject
+      parameters:
+      - name: projectId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SiteResponse"
+    post:
+      tags:
+      - site-controller
+      operationId: createSite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SiteResponse"
+  /api/readings:
+    post:
+      tags:
+      - sensor-reading-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSensorReadingRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SensorReadingResponse"
+  /api/projects:
+    get:
+      tags:
+      - project-controller
+      operationId: getAllProjects
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectResponse"
+    post:
+      tags:
+      - project-controller
+      operationId: createProject
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+  /api/inspections:
+    get:
+      tags:
+      - inspection-controller
+      operationId: list
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SCHEDULED
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+      - name: equipmentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InspectionResponse"
+    post:
+      tags:
+      - inspection-controller
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInspectionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InspectionResponse"
+  /api/inspections/{id}/start:
+    post:
+      tags:
+      - inspection-controller
+      operationId: start
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InspectionResponse"
+  /api/inspections/{id}/complete:
+    post:
+      tags:
+      - inspection-controller
+      operationId: complete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteInspectionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InspectionResponse"
+  /api/inspections/{id}/cancel:
+    post:
+      tags:
+      - inspection-controller
+      operationId: cancel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelInspectionRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InspectionResponse"
+  /api/equipment:
+    get:
+      tags:
+      - equipment-controller
+      operationId: getEquipmentBySite
+      parameters:
+      - name: siteId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EquipmentResponse"
+    post:
+      tags:
+      - equipment-controller
+      operationId: createEquipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EquipmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EquipmentResponse"
+  /api/auth/login:
+    post:
+      tags:
+      - auth-controller
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+  /api/auth/demo-login:
+    post:
+      tags:
+      - demo-login-controller
+      operationId: demoLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoLoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+  /api/assistant/chat:
+    post:
+      tags:
+      - assistant-controller
+      operationId: chat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+  /api/assignments:
+    get:
+      tags:
+      - project-assignment-controller
+      operationId: getAssignments
+      parameters:
+      - name: projectId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: userId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssignmentResponse"
+    post:
+      tags:
+      - project-assignment-controller
+      operationId: assignUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AssignmentResponse"
+  /api/anomalies/run:
+    post:
+      tags:
+      - anomaly-controller
+      operationId: run
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AnomalyRunSummary"
+  /api/alerts/{id}/resolve:
+    post:
+      tags:
+      - alert-controller
+      operationId: resolve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AlertResponse"
+  /api/alerts/{id}/acknowledge:
+    post:
+      tags:
+      - alert-controller
+      operationId: acknowledge
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AlertResponse"
+  /api/admin/users:
+    get:
+      tags:
+      - user-admin-controller
+      operationId: listUsers
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSummary"
+    post:
+      tags:
+      - user-admin-controller
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserWithTemporaryPassword"
+  /api/admin/users/{id}/reset-password:
+    post:
+      tags:
+      - user-admin-controller
+      operationId: resetPassword
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TemporaryPasswordResponse"
+  /api/admin/users/{id}/deactivate:
+    post:
+      tags:
+      - user-admin-controller
+      operationId: deactivate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSummary"
+  /api/admin/users/{id}/activate:
+    post:
+      tags:
+      - user-admin-controller
+      operationId: activate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSummary"
+  /api/account/password:
+    post:
+      tags:
+      - account-controller
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/users/me:
+    get:
+      tags:
+      - user-controller
+      operationId: getCurrentUser
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CurrentUserResponse"
+  /api/sites/{siteId}/twin:
+    get:
+      tags:
+      - site-twin-controller
+      operationId: getTwin
+      parameters:
+      - name: siteId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SiteTwinResponse"
+  /api/sites/{id}:
+    get:
+      tags:
+      - site-controller
+      operationId: getSiteById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SiteResponse"
+  /api/sites/{id}/forecast:
+    get:
+      tags:
+      - site-forecast-controller
+      operationId: getForecast
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SiteForecastResponse"
+  /api/sites/map:
+    get:
+      tags:
+      - site-controller
+      operationId: getMapSites
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SiteMapItem"
+  /api/roles:
+    get:
+      tags:
+      - role-controller
+      operationId: getAllRoles
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+  /api/reports/monthly:
+    get:
+      tags:
+      - report-controller
+      operationId: monthly
+      parameters:
+      - name: projectId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MonthlyReportResponse"
+  /api/readings/equipment/{equipmentId}:
+    get:
+      tags:
+      - sensor-reading-controller
+      operationId: getRange
+      parameters:
+      - name: equipmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SensorReadingResponse"
+  /api/readings/equipment/{equipmentId}/latest:
+    get:
+      tags:
+      - sensor-reading-controller
+      operationId: getLatest
+      parameters:
+      - name: equipmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SensorReadingResponse"
+  /api/readings/equipment/{equipmentId}/daily-summary:
+    get:
+      tags:
+      - sensor-reading-controller
+      operationId: getDailySummary
+      parameters:
+      - name: equipmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyEnergySummaryResponse"
+  /api/projects/{id}:
+    get:
+      tags:
+      - project-controller
+      operationId: getProjectById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+  /api/inspections/{id}:
+    get:
+      tags:
+      - inspection-controller
+      operationId: getById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/InspectionResponse"
+  /api/events:
+    get:
+      tags:
+      - live-event-controller
+      operationId: subscribe
+      responses:
+        "200":
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/SseEmitter"
+  /api/equipment/{id}:
+    get:
+      tags:
+      - equipment-controller
+      operationId: getEquipmentById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EquipmentResponse"
+  /api/equipment/scan/{qrCode}:
+    get:
+      tags:
+      - equipment-controller
+      operationId: getEquipmentByQrCode
+      parameters:
+      - name: qrCode
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EquipmentResponse"
+  /api/dashboard/summary:
+    get:
+      tags:
+      - dashboard-controller
+      operationId: getSummary
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DashboardSummaryResponse"
+  /api/dashboard/sites-today:
+    get:
+      tags:
+      - dashboard-controller
+      operationId: getSitesToday
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SiteTodayItem"
+  /api/auth/me:
+    get:
+      tags:
+      - auth-controller
+      operationId: getCurrentUser_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+  /api/auth/demo:
+    get:
+      tags:
+      - demo-login-controller
+      operationId: demoInfo
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DemoInfo"
+  /api/alerts:
+    get:
+      tags:
+      - alert-controller
+      operationId: list_1
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - ACKNOWLEDGED
+          - RESOLVED
+      - name: equipmentId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertResponse"
+  /api/alerts/{id}:
+    get:
+      tags:
+      - alert-controller
+      operationId: getById_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AlertResponse"
+  /api/account:
+    get:
+      tags:
+      - account-controller
+      operationId: getAccount
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+components:
+  schemas:
+    UpdateUserRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        role:
+          type: string
+          pattern: ADMIN|MANAGER|ENGINEER|TECHNICIAN|CUSTOMER
+      required:
+      - firstName
+      - lastName
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        organizationName:
+          type: string
+        mustChangePassword:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    SiteRequest:
+      type: object
+      properties:
+        projectId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          minLength: 1
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        capacityKw:
+          type: number
+      required:
+      - name
+      - projectId
+    SiteResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        projectId:
+          type: integer
+          format: int64
+        projectName:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        capacityKw:
+          type: number
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateSensorReadingRequest:
+      type: object
+      properties:
+        equipmentId:
+          type: integer
+          format: int64
+        recordedAt:
+          type: string
+          format: date-time
+        powerKw:
+          type: number
+          minimum: 0.0
+        energyKwh:
+          type: number
+          minimum: 0.0
+        voltageV:
+          type: number
+        currentA:
+          type: number
+        temperatureC:
+          type: number
+        isSimulated:
+          type: boolean
+      required:
+      - equipmentId
+    SensorReadingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        equipmentId:
+          type: integer
+          format: int64
+        recordedAt:
+          type: string
+          format: date-time
+        powerKw:
+          type: number
+        energyKwh:
+          type: number
+        voltageV:
+          type: number
+        currentA:
+          type: number
+        temperatureC:
+          type: number
+        isSimulated:
+          type: boolean
+    ProjectRequest:
+      type: object
+      properties:
+        organizationId:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - name
+      - organizationId
+    ProjectResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        organizationId:
+          type: integer
+          format: int64
+        organizationName:
+          type: string
+        customer:
+          $ref: "#/components/schemas/UserSummaryResponse"
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UserSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+    CreateInspectionRequest:
+      type: object
+      properties:
+        equipmentId:
+          type: integer
+          format: int64
+        inspectionType:
+          type: string
+          enum:
+          - ROUTINE
+          - ALERT_FOLLOW_UP
+          - WARRANTY_CHECK
+        scheduledAt:
+          type: string
+          format: date-time
+        alertId:
+          type: integer
+          format: int64
+        assignedTo:
+          type: integer
+          format: int64
+      required:
+      - equipmentId
+      - inspectionType
+      - scheduledAt
+    InspectionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        equipmentId:
+          type: integer
+          format: int64
+        equipmentType:
+          type: string
+        equipmentSerialNumber:
+          type: string
+        alertId:
+          type: integer
+          format: int64
+        inspectionType:
+          type: string
+          enum:
+          - ROUTINE
+          - ALERT_FOLLOW_UP
+          - WARRANTY_CHECK
+        status:
+          type: string
+          enum:
+          - SCHEDULED
+          - IN_PROGRESS
+          - COMPLETED
+          - CANCELLED
+        scheduledAt:
+          type: string
+          format: date-time
+        assignedTo:
+          type: integer
+          format: int64
+        createdBy:
+          type: integer
+          format: int64
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        result:
+          type: string
+          enum:
+          - PASSED
+          - FAILED
+          - NEEDS_FOLLOW_UP
+        findings:
+          type: string
+    CompleteInspectionRequest:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+          - PASSED
+          - FAILED
+          - NEEDS_FOLLOW_UP
+        findings:
+          type: string
+          maxLength: 5000
+          minLength: 0
+      required:
+      - result
+    CancelInspectionRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+          minLength: 0
+    EquipmentRequest:
+      type: object
+      properties:
+        siteId:
+          type: integer
+          format: int64
+        equipmentType:
+          type: string
+          minLength: 1
+        manufacturer:
+          type: string
+        model:
+          type: string
+        serialNumber:
+          type: string
+        qrCode:
+          type: string
+          minLength: 1
+        capacityKw:
+          type: number
+        installationDate:
+          type: string
+          format: date
+        warrantyExpiryDate:
+          type: string
+          format: date
+        warrantyYears:
+          type: integer
+          format: int32
+      required:
+      - equipmentType
+      - qrCode
+      - siteId
+    EquipmentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        siteId:
+          type: integer
+          format: int64
+        siteName:
+          type: string
+        equipmentType:
+          type: string
+        manufacturer:
+          type: string
+        model:
+          type: string
+        serialNumber:
+          type: string
+        qrCode:
+          type: string
+        capacityKw:
+          type: number
+        installationDate:
+          type: string
+          format: date
+        warrantyExpiryDate:
+          type: string
+          format: date
+        warrantyYears:
+          type: integer
+          format: int32
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    DemoLoginRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - MANAGER
+          - ENGINEER
+          - TECHNICIAN
+          - CUSTOMER
+      required:
+      - role
+    TokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          minLength: 1
+          pattern: user|model
+        text:
+          type: string
+          maxLength: 4000
+          minLength: 0
+      required:
+      - role
+      - text
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+          maxItems: 20
+          minItems: 0
+      required:
+      - message
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        model:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/Source"
+    Source:
+      type: object
+      properties:
+        document:
+          type: string
+        title:
+          type: string
+    AssignmentRequest:
+      type: object
+      properties:
+        projectId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        roleInProject:
+          type: string
+          minLength: 1
+      required:
+      - projectId
+      - roleInProject
+      - userId
+    AssignmentResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        projectId:
+          type: integer
+          format: int64
+        projectName:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserSummaryResponse"
+        roleInProject:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+    AnomalyRunSummary:
+      type: object
+      properties:
+        equipmentChecked:
+          type: integer
+          format: int32
+        alertsCreated:
+          type: integer
+          format: int32
+        failures:
+          type: integer
+          format: int32
+        skippedReason:
+          type: string
+    AlertResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        equipmentId:
+          type: integer
+          format: int64
+        equipmentType:
+          type: string
+        equipmentSerialNumber:
+          type: string
+        alertType:
+          type: string
+          enum:
+          - OVER_TEMPERATURE
+          - ZERO_POWER
+          - VOLTAGE_OUT_OF_RANGE
+          - LOW_PERFORMANCE
+          - UNUSUAL_DROP
+          - SUSTAINED_UNDERPERFORMANCE
+        severity:
+          type: string
+          enum:
+          - INFO
+          - WARNING
+          - CRITICAL
+        status:
+          type: string
+          enum:
+          - OPEN
+          - ACKNOWLEDGED
+          - RESOLVED
+        message:
+          type: string
+        triggeredAt:
+          type: string
+          format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+        acknowledgedBy:
+          type: integer
+          format: int64
+        resolvedAt:
+          type: string
+          format: date-time
+        resolvedBy:
+          type: integer
+          format: int64
+        readingId:
+          type: integer
+          format: int64
+    CreateUserRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        lastName:
+          type: string
+          maxLength: 100
+          minLength: 0
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          minLength: 0
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        role:
+          type: string
+          minLength: 1
+          pattern: ADMIN|MANAGER|ENGINEER|TECHNICIAN|CUSTOMER
+      required:
+      - email
+      - firstName
+      - lastName
+      - role
+    UserWithTemporaryPassword:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        temporaryPassword:
+          type: string
+    TemporaryPasswordResponse:
+      type: object
+      properties:
+        temporaryPassword:
+          type: string
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+        newPassword:
+          type: string
+          maxLength: 128
+          minLength: 12
+      required:
+      - currentPassword
+      - newPassword
+    CurrentUserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+    SiteTwinResponse:
+      type: object
+      properties:
+        siteId:
+          type: integer
+          format: int64
+        siteName:
+          type: string
+        equipment:
+          type: array
+          items:
+            $ref: "#/components/schemas/TwinEquipment"
+    TwinEquipment:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        equipmentType:
+          type: string
+        serialNumber:
+          type: string
+        model:
+          type: string
+        capacityKw:
+          type: number
+        status:
+          type: string
+        health:
+          type: string
+          enum:
+          - OK
+          - WARNING
+          - CRITICAL
+        powerKw:
+          type: number
+        temperatureC:
+          type: number
+        lastReadingAt:
+          type: string
+          format: date-time
+    Day:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        weatherCode:
+          type: integer
+          format: int32
+        temperatureMaxC:
+          type: number
+          format: double
+        temperatureMinC:
+          type: number
+          format: double
+        precipitationProbabilityPercent:
+          type: integer
+          format: int32
+        sunHours:
+          type: number
+        expectedEnergyKwh:
+          type: number
+    SiteForecastResponse:
+      type: object
+      properties:
+        siteId:
+          type: integer
+          format: int64
+        capacityKw:
+          type: number
+        performanceRatio:
+          type: number
+        attribution:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/Day"
+    SiteMapItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        projectId:
+          type: integer
+          format: int64
+        projectName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        capacityKw:
+          type: number
+        equipmentCount:
+          type: integer
+          format: int64
+        criticalAlerts:
+          type: integer
+          format: int64
+        warningAlerts:
+          type: integer
+          format: int64
+        health:
+          type: string
+          enum:
+          - OK
+          - WARNING
+          - CRITICAL
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+    AlertTotals:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        critical:
+          type: integer
+          format: int64
+        warning:
+          type: integer
+          format: int64
+        resolved:
+          type: integer
+          format: int64
+    InspectionTotals:
+      type: object
+      properties:
+        scheduled:
+          type: integer
+          format: int64
+        completed:
+          type: integer
+          format: int64
+    MonthlyReportResponse:
+      type: object
+      properties:
+        projectId:
+          type: integer
+          format: int64
+        projectName:
+          type: string
+        month:
+          type: string
+        totalEnergyKwh:
+          type: number
+        averageDailyKwh:
+          type: number
+        bestDay:
+          $ref: "#/components/schemas/ReportDay"
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportDay"
+        alerts:
+          $ref: "#/components/schemas/AlertTotals"
+        inspections:
+          $ref: "#/components/schemas/InspectionTotals"
+    ReportDay:
+      type: object
+      properties:
+        date:
+          type: string
+        energyKwh:
+          type: number
+    DailyEnergySummaryResponse:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        totalEnergyKwh:
+          type: number
+        peakPowerKw:
+          type: number
+        avgTemperatureC:
+          type: number
+        readingCount:
+          type: integer
+          format: int64
+    SseEmitter:
+      type: object
+      properties:
+        timeout:
+          type: integer
+          format: int64
+    DashboardSummaryResponse:
+      type: object
+      properties:
+        openAlerts:
+          type: integer
+          format: int64
+        acknowledgedAlerts:
+          type: integer
+          format: int64
+        unresolvedCriticalAlerts:
+          type: integer
+          format: int64
+        scheduledInspections:
+          type: integer
+          format: int64
+        inProgressInspections:
+          type: integer
+          format: int64
+        overdueInspections:
+          type: integer
+          format: int64
+        equipmentTotal:
+          type: integer
+          format: int64
+        equipmentActive:
+          type: integer
+          format: int64
+        equipmentFaulty:
+          type: integer
+          format: int64
+        energyTodayKwh:
+          type: number
+        currentPowerKw:
+          type: number
+        capacityKw:
+          type: number
+    SiteTodayItem:
+      type: object
+      properties:
+        siteId:
+          type: integer
+          format: int64
+        siteName:
+          type: string
+        projectId:
+          type: integer
+          format: int64
+        projectName:
+          type: string
+        capacityKw:
+          type: number
+        energyTodayKwh:
+          type: number
+        currentPowerKw:
+          type: number
+        criticalAlerts:
+          type: integer
+          format: int64
+        warningAlerts:
+          type: integer
+          format: int64
+        health:
+          type: string
+          enum:
+          - OK
+          - WARNING
+          - CRITICAL
+    DemoInfo:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - MANAGER
+            - ENGINEER
+            - TECHNICIAN
+            - CUSTOMER
+    AccountResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        mustChangePassword:
+          type: boolean
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

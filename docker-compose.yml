@@ -1,6 +1,7 @@
 # SolarVision AI: the whole system with one command
 #   docker compose up --build -d
 # Secrets come from the .env file next to this one (never committed).
+# Every service has a health check; services start in order once the ones they need are healthy.
 name: solarvision
 
 services:
@@ -32,6 +33,13 @@ services:
       INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:?Set AI_INTERNAL_API_KEY in .env}
       GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}
       QDRANT_URL: http://qdrant:6333
+    healthcheck:
+      # Python is already in the image: no extra tools needed
+      test: ["CMD", "python", "-c", "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     depends_on:
       - qdrant
 
@@ -55,10 +63,26 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_FIRST_NAME: ${ADMIN_FIRST_NAME:-System}
       ADMIN_LAST_NAME: ${ADMIN_LAST_NAME:-Administrator}
+    healthcheck:
+      # Spring Boot Actuator says UP only when the app AND the database work.
+      # bash's /dev/tcp makes the HTTP call, so the image needs no curl.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '"status":"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
     depends_on:
       db:
         condition: service_healthy
       ai-service:
+        # the backend copes without the AI service (assistant and anomaly checks just pause)
         condition: service_started
 
   frontend:
@@ -68,8 +92,16 @@ services:
       BACKEND_URL: http://backend:8080
     ports:
       - "3000:3000"
+    healthcheck:
+      # Node is already in the image: fetch the public login page
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   db-data:
