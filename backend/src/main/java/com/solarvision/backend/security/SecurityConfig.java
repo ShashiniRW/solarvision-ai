@@ -58,6 +58,12 @@ public class SecurityConfig {
                     "/api/auth/demo", "/api/auth/demo-login").permitAll();
                 auth.requestMatchers("/error").permitAll();
 
+                // health check for Docker (not public: Caddy only forwards to the frontend)
+                auth.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+                // API documentation (switched off in production)
+                auth.requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml",
+                    "/swagger-ui/**", "/swagger-ui.html").permitAll();
+
                 // user management: administrators only (also @PreAuthorize on the controller)
                 auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
 
