@@ -1,13 +1,12 @@
 package com.solarvision.backend.user;
 
 import com.solarvision.backend.common.exception.InvalidCredentialsException;
-import com.solarvision.backend.common.exception.ResourceNotFoundException;
 import com.solarvision.backend.security.JwtUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /**
- * Sign-in and "who am I". Accounts are no longer created here: public sign-up is closed,
+ * Sign-in. "Who am I" is GET /api/account (AccountController). Accounts are no longer created here: public sign-up is closed,
  * an administrator creates accounts on the Users page (see UserAdminService).
  */
 @Service
@@ -47,10 +46,5 @@ public class UserService {
         }
 
         return jwtUtil.generateToken(user.getEmail());
-    }
-
-    public User getCurrentUser(String email) {
-        return userRepository.findByEmail(email)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 }

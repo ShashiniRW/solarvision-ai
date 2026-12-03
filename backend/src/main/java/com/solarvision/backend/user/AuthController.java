@@ -3,7 +3,6 @@ package com.solarvision.backend.user;
 import com.solarvision.backend.user.dto.LoginRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -25,11 +24,6 @@ public class AuthController {
         String token = userService.login(request.getEmail(), request.getPassword());
 
         return ResponseEntity.ok(new LoginResponse(token));
-    }
-
-    @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(Authentication authentication) {
-        return ResponseEntity.ok(authentication.getName());
     }
 
     private record LoginResponse(String token) {}
