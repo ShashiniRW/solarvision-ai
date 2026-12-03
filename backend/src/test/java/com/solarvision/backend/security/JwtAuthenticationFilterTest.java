@@ -48,9 +48,20 @@ class JwtAuthenticationFilterTest {
     // ---------- helpers ----------
 
     private MockHttpServletRequest requestWithToken() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        return requestWithToken("GET", "/api/sites");
+    }
+
+    private MockHttpServletRequest requestWithToken(String method, String path) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.addHeader("Authorization", "Bearer " + TOKEN);
         return request;
+    }
+
+    private User userWithTemporaryPassword() {
+        // no roles: a blocked request must stop before the roles are ever read
+        User user = user("ACTIVE");
+        user.setMustChangePassword(true);
+        return user;
     }
 
     private User user(String status, String... roleNames) {
@@ -121,5 +132,44 @@ class JwtAuthenticationFilterTest {
 
         assertThat(currentAuthentication()).isNull();
         verifyNoInteractions(jwtUtil, userRepository);
+    }
+
+    // ---------- temporary password ----------
+
+    @Test
+    void temporaryPassword_blocksOtherEndpoints_with403() throws Exception {
+        givenValidTokenFor(userWithTemporaryPassword());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(requestWithToken("GET", "/api/sites"), response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).contains("\"code\":\"PASSWORD_CHANGE_REQUIRED\"");
+        assertThat(chain.getRequest()).isNull(); // the request was stopped
+        assertThat(currentAuthentication()).isNull();
+    }
+
+    @Test
+    void temporaryPassword_mayReadOwnAccount() throws Exception {
+        givenValidTokenFor(userWithTemporaryPassword());
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(requestWithToken("GET", "/api/account"), new MockHttpServletResponse(), chain);
+
+        assertThat(currentAuthentication()).isNotNull();
+        assertThat(chain.getRequest()).isNotNull();
+    }
+
+    @Test
+    void temporaryPassword_mayChangePassword() throws Exception {
+        givenValidTokenFor(userWithTemporaryPassword());
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(requestWithToken("POST", "/api/account/password"),
+                new MockHttpServletResponse(), chain);
+
+        assertThat(currentAuthentication()).isNotNull();
+        assertThat(chain.getRequest()).isNotNull();
     }
 }
