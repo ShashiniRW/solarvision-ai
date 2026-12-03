@@ -42,6 +42,10 @@ export function LoginForm({ next }: { next?: string }) {
 
       if (response.status === 401) {
         setError("Invalid email or password.");
+      } else if (response.status === 429) {
+        // too many failed attempts: show the backend's message ("... try again in 15 minutes.")
+        const data = (await response.json().catch(() => null)) as { message?: string } | null;
+        setError(data?.message ?? "Too many sign-in attempts. Please try again later.");
       } else {
         setError("Something went wrong. Please try again.");
       }

@@ -99,7 +99,7 @@ flowchart TB
 - **Testing:** 187 backend tests (JUnit 5, Mockito, Testcontainers with a real PostgreSQL) and a pytest suite for the AI service
 - **CI:** GitHub Actions runs the backend, frontend (lint + build) and AI service (Ruff + pytest) checks on every pull request
 - **Protected main branch:** changes go through pull requests, all 3 checks must pass, and merges are squash-only
-- **Security:** BCrypt passwords, stateless JWT, role-based rules on every endpoint (secure by default), deactivated users lose access at once, constant-time login against user enumeration, no public sign-up
+- **Security:** BCrypt passwords, stateless JWT, role-based rules on every endpoint (secure by default), deactivated users lose access at once, limited failed sign-ins (per account and per visitor), temporary passwords must be changed before using the API, constant-time login against user enumeration, no public sign-up
 - **Database migrations** with Flyway, so the schema is versioned like code
 - **Containers:** multi-stage Docker images that run as non-root users, with health checks and start-up order (database → backend → frontend → Caddy)
 - **Production:** HTTPS with automatic certificates, secrets only in a server-side `.env`, first administrator created from server settings at start-up
@@ -179,7 +179,7 @@ solarvision-ai/
 
 ## Roadmap
 
-- Refresh tokens and rate limiting on sign-in
+- Refresh tokens (short-lived access tokens that can be revoked)
 - Password reset by email
 - A "My profile" page
 - Real sensor devices with their own credentials

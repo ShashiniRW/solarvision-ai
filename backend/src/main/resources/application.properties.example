@@ -50,3 +50,8 @@ app.demo.password=CHANGE_ME_AT_LEAST_12_CHARACTERS
 
 # API documentation (local development): http://localhost:8080/swagger-ui.html
 # Health check: http://localhost:8080/actuator/health
+
+# Failed sign-in limits (defaults shown): tries per email + visitor IP, tries per IP, time window
+# app.login-limit.max-per-account=5
+# app.login-limit.max-per-ip=20
+# app.login-limit.window=15m
