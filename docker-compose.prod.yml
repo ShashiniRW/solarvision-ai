@@ -9,6 +9,12 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    # same limits as the other services (at most 3 log files of 10 MB)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env, e.g. 89-168-86-131.sslip.io}
     ports:

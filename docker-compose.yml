@@ -4,10 +4,18 @@
 # Every service has a health check; services start in order once the ones they need are healthy.
 name: solarvision
 
+# Every container keeps at most 3 log files of 10 MB, so logs can never fill the disk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: solarvision_db
       POSTGRES_USER: solarvision
@@ -23,12 +31,14 @@ services:
   qdrant:
     image: qdrant/qdrant:v1.20.0
     restart: unless-stopped
+    logging: *logging
     volumes:
       - qdrant-data:/qdrant/storage
 
   ai-service:
     build: ./ai-service
     restart: unless-stopped
+    logging: *logging
     environment:
       INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:?Set AI_INTERNAL_API_KEY in .env}
       GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}
@@ -46,6 +56,7 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    logging: *logging
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/solarvision_db
@@ -88,6 +99,7 @@ services:
   frontend:
     build: ./frontend
     restart: unless-stopped
+    logging: *logging
     environment:
       BACKEND_URL: http://backend:8080
     ports:
@@ -101,6 +113,25 @@ services:
       start_period: 20s
     depends_on:
       backend:
+        condition: service_healthy
+
+  # Nightly database backup into ./backups (kept 14 days). See "Backups" in the README.
+  db-backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: solarvision_db
+      PGUSER: solarvision
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
         condition: service_healthy
 
 volumes:

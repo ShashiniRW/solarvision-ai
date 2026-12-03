@@ -10,6 +10,7 @@ with an AI assistant grounded in the company's own guides.
 
 🌐 **Live demo:** <https://solarvision.duckdns.org>. On the sign-in page, click **Manager**, **Engineer**,
 **Technician** or **Customer** to explore. No password is needed.
+
 📈 **Uptime:** [public status page](https://stats.uptimerobot.com/OSg6ay1IXN)
 
 ![Dashboard](docs/screenshots/dashboard.png)
@@ -24,6 +25,7 @@ with an AI assistant grounded in the company's own guides.
 - [Tech stack](#tech-stack)
 - [Engineering highlights](#engineering-highlights)
 - [Run it locally](#run-it-locally)
+- [Backups](#backups)
 - [API documentation](#api-documentation)
 - [Project structure](#project-structure)
 - [Design decisions](#design-decisions)
@@ -66,7 +68,7 @@ with an AI assistant grounded in the company's own guides.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     user([Browser]) -->|HTTPS| caddy[Caddy<br/>reverse proxy + TLS]
     caddy --> fe[Frontend<br/>Next.js 16]
     fe -->|REST + JWT| be[Backend<br/>Spring Boot 4 · Java 25]
@@ -103,6 +105,7 @@ flowchart LR
 - **Production:** HTTPS with automatic certificates, secrets only in a server-side `.env`, first administrator created from server settings at start-up
 - **Demo mode:** a sensor simulator produces live readings, and the demo data resets every night at 03:00 (Sri Lanka time)
 - **Monitoring:** health endpoints (`/actuator/health`, `/health`) and an external uptime monitor with email alerts
+- **Backups and logs:** nightly database backups kept for 14 days, and size-limited container logs so the disk never fills up
 
 ## Run it locally
 
@@ -128,6 +131,27 @@ docker compose exec ai-service python -m solarvision_ai_service.knowledge
 ```
 
 Stop with `docker compose down` (add `-v` to also delete the data).
+
+## Backups
+
+The `db-backup` service saves the database every night at 02:30 (Sri Lanka time) into `./backups`
+on the server and keeps the last 14 days (`BACKUP_KEEP_DAYS` in `.env`).
+
+```bash
+# list the backups
+ls -lh backups/
+
+# make one now
+docker compose exec db-backup sh -c 'pg_dump --format=custom --file=/backups/manual-$(date -u +%Y-%m-%dT%H%MZ).dump'
+
+# restore one (replaces the current data)
+docker compose stop backend
+docker compose exec -T db pg_restore --clean --if-exists -U solarvision -d solarvision_db < backups/<file>.dump
+docker compose start backend
+```
+
+Copy a backup to your own computer from time to time, so a copy survives even if the server is lost:
+`scp <server>:solarvision-ai/backups/<file>.dump .`
 
 ## API documentation
 
@@ -163,4 +187,5 @@ solarvision-ai/
 ## Author
 
 **Shashini Dileka**, final-year Software Engineering undergraduate, The Open University of Sri Lanka
+
 GitHub: [@ShashiniRW](https://github.com/ShashiniRW)
