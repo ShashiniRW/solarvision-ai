@@ -25,3 +25,6 @@ replay_pid*
 
 # Docker Compose secrets
 .env
+
+# database backups (server only, never committed)
+backups/
