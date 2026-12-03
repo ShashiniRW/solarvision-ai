@@ -26,6 +26,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // run for pages only: skip API routes, static files and images
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  // run for pages only: skip API routes, Next.js files and image files (the tab icon and the
+  // link-preview picture must load for signed-out visitors and for LinkedIn/WhatsApp robots)
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp)$).*)"],
 };
